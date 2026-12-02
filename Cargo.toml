@@ -8,7 +8,8 @@ members = [
     "rust/matching-engine/cache",
     "rust/matching-engine/workers",
     "rust/matching-engine/risk",
-    "rust/matching-engine/queue", "rust/api-gateway",
+    "rust/matching-engine/queue",
+    "rust/api-gateway",
 ]
 
 [profile.release]

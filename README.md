@@ -25,7 +25,7 @@ The matching engine is part of a larger centralized exchange that is still in pr
 | Snapshots | Saves the order book state to speed up recovery | Not started |
 | Crash recovery | Rebuilds the order book after a restart | Not started |
 
-### API gateway (`rust/api-gateway`)
+### API gateway ([blueno](https://github.com/swar09/blueno), config in `rust/api-gateway/blueno.toml`)
 
 | Part | Description | Status |
 |---|---|---|

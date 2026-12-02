@@ -1,0 +1,122 @@
+
+[server]
+host = "0.0.0.0"
+port = 8080
+
+[auth]
+mode = "jwks"
+jwks_endpoint = "http://auth-service:8086/.well_known/jwks.json"
+logout_path = "/api/v1/auth/logout"
+
+[jwt_cache]
+enabled = true
+ttl_secs = 15
+
+[limits]
+max_request_body_bytes = 10485760
+request_timeout_secs = 30
+
+[[routes]]
+path = "/api/v1/auth/login"
+upstream = "http://auth-service:8086"
+auth = false
+rate_limit = false
+
+[[routes]]
+path = "/api/v1/auth/signup"
+upstream = "http://auth-service:8086"
+auth = false
+rate_limit = false
+
+[[routes]]
+path = "/api/v1/auth/register"
+upstream = "http://auth-service:8086"
+auth = false
+rate_limit = false
+
+[[routes]]
+path = "/api/v1/auth/oauth"
+upstream = "http://auth-service:8086"
+auth = false
+rate_limit = false
+
+[[routes]]
+path = "/.well_known/jwks.json"
+upstream = "http://auth-service:8086"
+auth = false
+rate_limit = false
+
+[[routes]]
+path = "/api/v1/auth"
+upstream = "http://auth-service:8086"
+auth = true
+rate_limit = true
+
+[[routes]]
+path = "/api/v1/orders"
+upstream = "http://order-service:8081"
+auth = true
+rate_limit = true
+
+[[routes]]
+path = "/api/v1/engine"
+upstream = "http://engine-service:8082"
+auth = true
+rate_limit = true
+
+[[routes]]
+path = "/api/v1/ledger"
+upstream = "http://ledger-service:8083"
+auth = true
+rate_limit = true
+
+[[routes]]
+path = "/api/v1/user"
+upstream = "http://user-service:8084"
+auth = true
+rate_limit = true
+
+[[routes]]
+path = "/api/v1/kyc"
+upstream = "http://kyc-service:8085"
+auth = true
+rate_limit = true
+
+[rate_limiter]
+enabled = false
+default_tier = "tier4"
+
+[rate_limiter.tiers.tier1]
+initial_tokens = 1000
+fill_rate = 1000
+burst_interval_secs = 60
+max_tokens = 5000
+lease_batch_size = 500
+
+[rate_limiter.tiers.tier2]
+initial_tokens = 200
+fill_rate = 200
+burst_interval_secs = 60
+max_tokens = 1000
+lease_batch_size = 100
+
+[rate_limiter.tiers.tier3]
+initial_tokens = 50
+fill_rate = 50
+burst_interval_secs = 60
+max_tokens = 250
+lease_batch_size = 50
+
+[rate_limiter.tiers.tier4]
+initial_tokens = 10
+fill_rate = 10
+burst_interval_secs = 60
+max_tokens = 50
+lease_batch_size = 10
+
+[rate_limiter.role_mapping]
+admin = "tier1"
+partner = "tier1"
+bot = "tier2"
+client = "tier3"
+default = "tier4"

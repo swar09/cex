@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import net from "node:net";
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 
 export interface GatewayProcess {
   url: string;
@@ -24,15 +25,42 @@ function getFreePort(): Promise<number> {
   });
 }
 
+const PUBLIC_PATHS = [
+  "/api/v1/auth/login",
+  "/api/v1/auth/signup",
+  "/api/v1/auth/register",
+  "/api/v1/auth/oauth",
+  "/.well_known/jwks.json",
+];
+const PROTECTED_PATHS = [
+  "/api/v1/auth",
+  "/api/v1/orders",
+  "/api/v1/engine",
+  "/api/v1/ledger",
+  "/api/v1/user",
+  "/api/v1/kyc",
+];
+
+function renderConfig(port: number, upstream: string): string {
+  const route = (p: string, auth: boolean) =>
+    `[[routes]]\npath = "${p}"\nupstream = "${upstream}"\nauth = ${auth}\nrate_limit = false\n`;
+  return [
+    `[server]\nhost = "127.0.0.1"\nport = ${port}\n`,
+    `[auth]\nmode = "jwks"\njwks_endpoint = "${upstream}/.well_known/jwks.json"\n`,
+    `[headers.forwarding]\nx_forwarded_for = "off"\nx_real_ip = false\nx_forwarded_proto = false\nx_forwarded_host = false\n`,
+    ...PUBLIC_PATHS.map((p) => route(p, false)),
+    ...PROTECTED_PATHS.map((p) => route(p, true)),
+  ].join("\n");
+}
+
 export async function startGateway(
   mockUpstreamUrl: string,
   envOverride: Record<string, string> = {}
 ): Promise<GatewayProcess> {
+  const repoRoot = path.resolve(__dirname, "../..");
   const candidates = [
     process.env.GATEWAY_BIN,
-    path.resolve(process.cwd(), "target/debug/api-gateway"),
-    path.resolve(process.cwd(), "../target/debug/api-gateway"),
-    path.resolve(__dirname, "../../target/debug/api-gateway"),
+    path.join(repoRoot, "target/debug/api-gateway"),
     "/tmp/cargo-target/debug/api-gateway",
   ].filter((p): p is string => Boolean(p && fs.existsSync(p)));
 
@@ -44,21 +72,17 @@ export async function startGateway(
   const port = await getFreePort();
   const url = `http://127.0.0.1:${port}`;
 
+  const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "blueno-test-"));
+  const configPath = path.join(configDir, "blueno.toml");
+  fs.writeFileSync(configPath, renderConfig(port, mockUpstreamUrl));
+
   const env = {
     ...process.env,
-    SERVER_HOST: "127.0.0.1",
-    SERVER_PORT: port.toString(),
-    GLOBAL_JWKS_ENDPOINT: `${mockUpstreamUrl}/.well_known/jwks.json`,
-    ORDER_SERVICE_URL: mockUpstreamUrl,
-    ENGINE_SERVICE_URL: mockUpstreamUrl,
-    LEDGER_SERVICE_URL: mockUpstreamUrl,
-    USER_SERVICE_URL: mockUpstreamUrl,
-    KYC_SERVICE_URL: mockUpstreamUrl,
-    AUTH_SERVICE_URL: mockUpstreamUrl,
+    BLUENO_CONFIG: configPath,
     ...envOverride,
   };
 
-  const child: ChildProcess = spawn(binaryPath, [], {
+  const child: ChildProcess = spawn(binaryPath, ["--config", configPath], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -89,6 +113,7 @@ export async function startGateway(
 
   if (!ready) {
     child.kill("SIGKILL");
+    fs.rmSync(configDir, { recursive: true, force: true });
     throw new Error(`Gateway failed to become ready at ${url}/healthz within 10s`);
   }
 
@@ -97,6 +122,7 @@ export async function startGateway(
     port,
     stop: () =>
       new Promise<void>((resolve) => {
+        fs.rmSync(configDir, { recursive: true, force: true });
         if (child.killed || child.exitCode !== null) {
           resolve();
           return;
