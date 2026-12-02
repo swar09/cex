@@ -129,7 +129,7 @@ echo -e "\n${BOLD}Running Tests...${RESET}\n"
 
 # 1. Unit Testing (Rust workspace)
 if [[ $RUN_UNIT -eq 1 ]]; then
-    run_suite "Unit Testing" "cargo test --workspace"
+    run_suite "Unit Testing" "cargo test --workspace && (cd apps/auth-service && bun test)"
 fi
 
 # Ensure API gateway binary is built for any test needing it

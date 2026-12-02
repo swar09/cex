@@ -1,14 +1,11 @@
 import { AuthSchemas } from "@cex/contracts";
 import type { AuthResponse, SuccessResponse } from "@cex/contracts";
-import { RedisClient } from "bun";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { config } from "./config";
+import { revokeToken } from "./blacklist";
 import { findUserByEmail, findUserById, insertUser, RoleSchema, updatePasswordHash } from "./db";
 import { fail, parseBody, parseHeaders, reply } from "./http";
 import { issueToken, jwks } from "./jwt";
-
-const redis = new RedisClient(config.REDIS_URL);
 
 const dummyHash = await Bun.password.hash(randomUUID());
 
@@ -52,7 +49,7 @@ export async function login(req: Request): Promise<Response> {
 
 export async function logout(req: Request): Promise<Response> {
   const headers = parseHeaders(req, sessionHeaders);
-  await redis.set(`blacklist:${headers["x-token-id"]}`, headers["x-token-id"], "EX", config.JWT_TTL_SECS);
+  await revokeToken(headers["x-token-id"]);
   const response: SuccessResponse = { success: true };
   return reply(200, response);
 }
