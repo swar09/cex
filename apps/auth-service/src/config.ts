@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const EnvSchema = z.object({
+export const EnvSchema = z.object({
   AUTH_SERVICE_PORT: z.coerce.number().int().positive().default(8086),
   AUTH_SERVICE_HOST: z.string().default("0.0.0.0"),
   DATABASE_URL: z.string().url(),

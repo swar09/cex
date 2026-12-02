@@ -1,26 +1,12 @@
-import { AuthSchemas } from "@cex/contracts";
 import type { AuthResponse, SuccessResponse } from "@cex/contracts";
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 import { revokeToken } from "./blacklist";
 import { findUserByEmail, findUserById, insertUser, updatePasswordHash } from "./db";
 import { fail, parseBody, parseHeaders, reply } from "./http";
 import { issueToken, jwks } from "./jwt";
+import { LoginSchema, SignupSchema, UpdatePasswordSchema, VerifyPasswordSchema, sessionHeaders, userIdHeader } from "./validation";
 
 const dummyHash = await Bun.password.hash(randomUUID());
-
-const strongPassword = z
-  .string()
-  .min(8)
-  .max(128)
-  .regex(/[A-Za-z]/, "must contain a letter")
-  .regex(/\d/, "must contain a digit");
-
-const SignupSchema = AuthSchemas.SignupRequest.extend({ password: strongPassword });
-const UpdatePasswordSchema = AuthSchemas.UpdatePasswordRequest.extend({ new_password: strongPassword });
-
-const userIdHeader = { "x-user-id": z.string().uuid() };
-const sessionHeaders = { ...userIdHeader, "x-token-id": z.string().uuid() };
 
 export async function signup(req: Request): Promise<Response> {
   const body = await parseBody(req, SignupSchema);
@@ -34,7 +20,7 @@ export async function signup(req: Request): Promise<Response> {
 }
 
 export async function login(req: Request): Promise<Response> {
-  const body = await parseBody(req, AuthSchemas.LoginRequest);
+  const body = await parseBody(req, LoginSchema);
   const user = await findUserByEmail(body.email.toLowerCase());
   if (!user) {
     await Bun.password.verify(body.password, dummyHash);
@@ -68,7 +54,7 @@ export async function updatePassword(req: Request): Promise<Response> {
 
 export async function verifyPassword(req: Request): Promise<Response> {
   const headers = parseHeaders(req, userIdHeader);
-  const body = await parseBody(req, AuthSchemas.VerifyPasswordRequest);
+  const body = await parseBody(req, VerifyPasswordSchema);
   const user = await findUserById(headers["x-user-id"]);
   if (!user || !(await Bun.password.verify(body.password, user.passwordHash))) {
     fail(401, "INVALID_CREDENTIALS", "Password verification failed.");
