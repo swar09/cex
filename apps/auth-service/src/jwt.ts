@@ -1,7 +1,7 @@
 import type { AuthResponse, JwksResponse } from "@cex/contracts";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { config } from "./config";
-import type { Role } from "./db";
+import type { Role } from "./schema";
 
 const secret = Buffer.from(config.JWT_SECRET);
 

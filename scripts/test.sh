@@ -129,7 +129,7 @@ echo -e "\n${BOLD}Running Tests...${RESET}\n"
 
 # 1. Unit Testing (Rust workspace)
 if [[ $RUN_UNIT -eq 1 ]]; then
-    run_suite "Unit Testing" "cargo test --workspace && (cd apps/auth-service && bun test)"
+    run_suite "Unit Testing" "cargo test --workspace && (cd apps/auth-service && bun run test)"
 fi
 
 # Ensure API gateway binary is built for any test needing it
@@ -145,6 +145,10 @@ fi
 # 3. Integration Testing (Vitest gateway integration)
 if [[ $RUN_INTEGRATION -eq 1 ]]; then
     run_suite "Integration Testing" "(cd test && bun run test:integration)"
+fi
+
+if [[ $RUN_INTEGRATION -eq 1 ]]; then
+    run_suite "Auth Service Integration Testing" "(cd apps/auth-service && bun run test:integration)"
 fi
 
 # 4. E2E Testing (Vitest end-to-end flows)

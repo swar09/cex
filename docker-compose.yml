@@ -74,5 +74,24 @@ services:
       - "16379:6379"
     restart: unless-stopped
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: cex-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cex
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cex"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
 volumes:
   redis-data:
+  postgres-data:

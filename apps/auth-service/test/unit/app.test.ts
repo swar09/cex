@@ -1,24 +1,22 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
 
 interface User {
   id: string;
   email: string;
-  password_hash: string;
+  passwordHash: string;
   role: "admin" | "client" | "partner" | "bot";
-  referral_code: string | null;
+  referralCode: string | null;
 }
 
 const users = new Map<string, User>();
 const revoked: string[] = [];
 
-mock.module("../src/db", () => ({
-  RoleSchema: z.enum(["admin", "client", "partner", "bot"]),
+mock.module("../../src/db", () => ({
   migrate: async () => {},
-  insertUser: async (email: string, password_hash: string, referral_code: string | undefined) => {
+  insertUser: async (email: string, passwordHash: string, referralCode: string | undefined) => {
     if ([...users.values()].some((u) => u.email === email)) return null;
-    const user: User = { id: randomUUID(), email, password_hash, role: "client", referral_code: referral_code ?? null };
+    const user: User = { id: randomUUID(), email, passwordHash, role: "client", referralCode: referralCode ?? null };
     users.set(user.id, user);
     return user;
   },
@@ -26,17 +24,17 @@ mock.module("../src/db", () => ({
   findUserById: async (id: string) => users.get(id) ?? null,
   updatePasswordHash: async (id: string, hash: string) => {
     const user = users.get(id);
-    if (user) user.password_hash = hash;
+    if (user) user.passwordHash = hash;
   },
 }));
 
-mock.module("../src/blacklist", () => ({
+mock.module("../../src/blacklist", () => ({
   revokeToken: async (tokenId: string) => {
     revoked.push(tokenId);
   },
 }));
 
-const { handle } = await import("../src/app");
+const { handle } = await import("../../src/app");
 
 const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
   handle(
@@ -74,8 +72,8 @@ describe("signup", () => {
   test("stores an argon2 hash, never the password", async () => {
     await signup();
     const [user] = [...users.values()];
-    expect(user!.password_hash).not.toContain("hunter2hunter2");
-    expect(await Bun.password.verify("hunter2hunter2", user!.password_hash)).toBe(true);
+    expect(user!.passwordHash).not.toContain("hunter2hunter2");
+    expect(await Bun.password.verify("hunter2hunter2", user!.passwordHash)).toBe(true);
   });
 
   test("normalises email case", async () => {
@@ -85,7 +83,7 @@ describe("signup", () => {
 
   test("persists the referral code", async () => {
     await call("POST", "/api/v1/auth/signup", { email: "a@x.com", password: "hunter2hunter2", referral_code: "REF123" });
-    expect([...users.values()][0]!.referral_code).toBe("REF123");
+    expect([...users.values()][0]!.referralCode).toBe("REF123");
   });
 
   test("duplicate email is a 409 EMAIL_TAKEN", async () => {

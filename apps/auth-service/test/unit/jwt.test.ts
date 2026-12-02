@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { kid, issueToken, jwks } from "../src/jwt";
+import { kid, issueToken, jwks } from "../../src/jwt";
 
 const SECRET = "unit-test-secret-that-is-at-least-32-bytes";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { z } from "zod";
-import { HttpError, fail, parseBody, parseHeaders, reply } from "../src/http";
+import { HttpError, fail, parseBody, parseHeaders, reply } from "../../src/http";
 
 const post = (body: string, headers: Record<string, string> = {}) =>
   new Request("http://x/", { method: "POST", body, headers: { "content-type": "application/json", ...headers } });

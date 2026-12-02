@@ -3,7 +3,7 @@ import type { AuthResponse, SuccessResponse } from "@cex/contracts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { revokeToken } from "./blacklist";
-import { findUserByEmail, findUserById, insertUser, RoleSchema, updatePasswordHash } from "./db";
+import { findUserByEmail, findUserById, insertUser, updatePasswordHash } from "./db";
 import { fail, parseBody, parseHeaders, reply } from "./http";
 import { issueToken, jwks } from "./jwt";
 
@@ -29,7 +29,7 @@ export async function signup(req: Request): Promise<Response> {
   if (!user) {
     fail(409, "EMAIL_TAKEN", "An account with this email already exists.");
   }
-  const response: AuthResponse = issueToken(user.id, RoleSchema.parse(user.role));
+  const response: AuthResponse = issueToken(user.id, user.role);
   return reply(201, response);
 }
 
@@ -40,10 +40,10 @@ export async function login(req: Request): Promise<Response> {
     await Bun.password.verify(body.password, dummyHash);
     fail(401, "INVALID_CREDENTIALS", "The email or password provided is incorrect.");
   }
-  if (!(await Bun.password.verify(body.password, user.password_hash))) {
+  if (!(await Bun.password.verify(body.password, user.passwordHash))) {
     fail(401, "INVALID_CREDENTIALS", "The email or password provided is incorrect.");
   }
-  const response: AuthResponse = issueToken(user.id, RoleSchema.parse(user.role));
+  const response: AuthResponse = issueToken(user.id, user.role);
   return reply(200, response);
 }
 
@@ -58,7 +58,7 @@ export async function updatePassword(req: Request): Promise<Response> {
   const headers = parseHeaders(req, userIdHeader);
   const body = await parseBody(req, UpdatePasswordSchema);
   const user = await findUserById(headers["x-user-id"]);
-  if (!user || !(await Bun.password.verify(body.current_password, user.password_hash))) {
+  if (!user || !(await Bun.password.verify(body.current_password, user.passwordHash))) {
     fail(401, "INVALID_CREDENTIALS", "The current password is incorrect.");
   }
   await updatePasswordHash(user.id, await Bun.password.hash(body.new_password));
@@ -70,7 +70,7 @@ export async function verifyPassword(req: Request): Promise<Response> {
   const headers = parseHeaders(req, userIdHeader);
   const body = await parseBody(req, AuthSchemas.VerifyPasswordRequest);
   const user = await findUserById(headers["x-user-id"]);
-  if (!user || !(await Bun.password.verify(body.password, user.password_hash))) {
+  if (!user || !(await Bun.password.verify(body.password, user.passwordHash))) {
     fail(401, "INVALID_CREDENTIALS", "Password verification failed.");
   }
   return reply(200, { verified: true });
